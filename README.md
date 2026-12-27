@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Tathya — AI-Assisted News Verification Platform
 
 > *"Tathya" (Sanskrit/Hindi transliteration) means "fact" or "truth."*
@@ -140,3 +141,7 @@ The homepage includes quick 1-click test buttons for key edge cases:
 2. **ISRO Satellite Launch:** Tests official wire report -> Scores **94% (Likely Genuine)** with The Hindu and Reuters citations.
 3. **The Onion Article:** Tests satire domain detection (EC-10) -> Returns **Satire / Opinion — Not Scored**.
 4. **Onion Export Ban:** Tests nuanced agricultural policy rumor (EC-11) -> Scores partially true with mixed breakdown.
+=======
+# Tathaya
+Tathya is a web-based misinformation verification platform that helps users analyze news, social media content, and textual claims to identify potentially false or misleading information. It aims to provide clear verdicts, supporting evidence, and easy-to-understand explanations.
+>>>>>>> 87938568fa34a898c2e9a85e341f9f38528ac302

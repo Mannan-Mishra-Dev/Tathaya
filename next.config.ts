@@ -41,7 +41,6 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  distDir: ".next-tathya-test",
   reactStrictMode: true,
   poweredByHeader: false,
   outputFileTracingRoot: path.resolve(__dirname),
