@@ -143,4 +143,3 @@ The homepage includes quick 1-click test buttons for key edge cases:
 =======
 # Tathaya
 Tathya is a web-based misinformation verification platform that helps users analyze news, social media content, and textual claims to identify potentially false or misleading information. It aims to provide clear verdicts, supporting evidence, and easy-to-understand explanations.
->>>>>>> 87938568fa34a898c2e9a85e341f9f38528ac302
