@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 350" width="100%" height="100%" fill="none">
+  <defs>
+    <linearGradient id="nfGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.1" />
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="0.05" />
+    </linearGradient>
+    <filter id="shadow404" x="-10%" y="-10%" width="120%" height="120%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.08" />
+    </filter>
+  </defs>
+
+  <rect width="500" height="350" rx="16" fill="url(#nfGrad)" />
+
+  <!-- 404 Text Background Geometry -->
+  <text x="250" y="190" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="120" font-weight="900" fill="#e2e8f0" letter-spacing="-4">404</text>
+
+  <!-- Broken Link / Unresolved Path Map Card -->
+  <g filter="url(#shadow404)">
+    <rect x="150" y="110" width="200" height="130" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+    <!-- Disconnected URL symbol -->
+    <circle cx="210" cy="160" r="18" fill="#eff6ff" stroke="#3b82f6" stroke-width="2" />
+    <path d="M204 160 L216 160" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" />
+    <circle cx="290" cy="160" r="18" fill="#fef2f2" stroke="#ef4444" stroke-width="2" />
+    <path d="M284 154 L296 166 M296 154 L284 166" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" />
+
+    <!-- Severed link line -->
+    <path d="M228 160 L242 160 M258 160 L272 160" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 3" />
+    <text x="250" y="215" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#64748b">PAGE NOT LOCATED</text>
+  </g>
+</svg>

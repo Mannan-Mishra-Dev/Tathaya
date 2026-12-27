@@ -1,0 +1,234 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  registered
+  admin
+}
+
+enum CheckInputType {
+  url
+  text
+}
+
+enum CheckStatus {
+  complete
+  partial
+  failed
+}
+
+enum EvidenceContentType {
+  video
+  article
+  document
+}
+
+enum EvidenceStance {
+  supporting
+  contradicting
+  related
+}
+
+enum LinkStatus {
+  active
+  broken
+  unknown
+}
+
+enum TrustTier {
+  T1
+  T2
+  T3
+  T4
+}
+
+enum ContactCategory {
+  general
+  incorrect_verdict
+  bug
+  feature
+  other
+}
+
+enum ContactReportStatus {
+  open
+  in_review
+  resolved
+  dismissed
+}
+
+enum ProviderMode {
+  live
+  mock
+  auto
+}
+
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  emailVerifiedAt DateTime?
+  passwordHash    String?
+  displayName     String?
+  googleId        String?   @unique
+  role            UserRole  @default(registered)
+  createdAt       DateTime  @default(now())
+  deletedAt       DateTime?
+
+  refreshTokens       RefreshToken[]
+  verificationTokens  VerificationToken[]
+  passwordResetTokens PasswordResetToken[]
+  loginAttempts       LoginAttempt[]
+  checks              Check[]
+  contactReports      ContactReport[]
+
+  @@index([email])
+  @@index([googleId])
+}
+
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  familyId  String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+model VerificationToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model LoginAttempt {
+  id         String   @id @default(cuid())
+  userId     String?
+  identifier String
+  ip         String
+  succeeded  Boolean
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([identifier, createdAt])
+  @@index([ip, createdAt])
+}
+
+model Check {
+  id               String         @id @default(cuid())
+  userId           String?
+  sessionId        String?
+  inputType        CheckInputType
+  rawInput         String
+  normalizedClaim  String?
+  score            Int?
+  band             String?
+  explanation      String?
+  scoringVersion   String?
+  providerMode     ProviderMode   @default(auto)
+  status           CheckStatus    @default(complete)
+  partialReason    String?
+  createdAt        DateTime       @default(now())
+
+  user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  evidenceItems  EvidenceItem[]
+  contactReports ContactReport[]
+
+  @@index([userId, createdAt])
+  @@index([sessionId, createdAt])
+  @@index([createdAt])
+}
+
+model EvidenceItem {
+  id          String              @id @default(cuid())
+  checkId     String
+  sourceName  String
+  sourceDomain String
+  url         String
+  trustTier   TrustTier
+  contentType EvidenceContentType
+  stance      EvidenceStance
+  summary     String
+  publishedAt DateTime?
+  linkStatus  LinkStatus          @default(unknown)
+  createdAt   DateTime            @default(now())
+
+  check Check @relation(fields: [checkId], references: [id], onDelete: Cascade)
+
+  @@index([checkId])
+}
+
+model SourceDomain {
+  domain    String    @id
+  trustTier TrustTier
+  isSatire  Boolean   @default(false)
+  isBlocked Boolean   @default(false)
+  notes     String?
+  updatedAt DateTime  @updatedAt
+  createdAt DateTime  @default(now())
+}
+
+model ContactReport {
+  id         String              @id @default(cuid())
+  userId     String?
+  name       String
+  email      String
+  category   ContactCategory
+  reasonCode String?
+  message    String
+  checkId    String?
+  status     ContactReportStatus @default(open)
+  spamFlagged Boolean            @default(false)
+  createdAt  DateTime            @default(now())
+
+  user  User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  check Check? @relation(fields: [checkId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([checkId])
+}
+
+model ClaimCache {
+  id            String    @id @default(cuid())
+  hashKey       String    @unique
+  hashType      String
+  payload       Json
+  expiresAt     DateTime
+  invalidatedAt DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([expiresAt])
+}

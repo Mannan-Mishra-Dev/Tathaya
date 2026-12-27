@@ -1,0 +1,73 @@
+@import "../styles/tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: var(--tathya-off-white);
+    --foreground: var(--tathya-navy);
+    --card: 0 0% 100%;
+    --card-foreground: var(--tathya-navy);
+    --popover: 0 0% 100%;
+    --popover-foreground: var(--tathya-navy);
+    --primary: var(--tathya-navy);
+    --primary-foreground: var(--tathya-off-white);
+    --secondary: 220 14% 92%;
+    --secondary-foreground: var(--tathya-navy);
+    --muted: 220 14% 92%;
+    --muted-foreground: 220 12% 36%;
+    --accent: 199 89% 48%;
+    /* Navy on cyan accent surfaces (ghost/outline hover) — WCAG AA */
+    --accent-foreground: 222 47% 11%;
+    --destructive: var(--band-fabricated);
+    --destructive-foreground: 0 0% 100%;
+    /* Text-only tokens (do not drive backgrounds) */
+    --primary-text: 222 47% 11%;
+    --destructive-text: 0 78% 38%;
+    --border: 220 13% 87%;
+    --input: 220 13% 87%;
+    --ring: var(--tathya-accent);
+  }
+
+  .dark {
+    --background: var(--tathya-navy);
+    /* Literal cream — .dark remaps --tathya-off-white for backgrounds; do not reuse it for text */
+    --foreground: 40 33% 96%;
+    --card: var(--tathya-navy-elevated);
+    --card-foreground: 40 33% 96%;
+    --popover: var(--tathya-navy-elevated);
+    --popover-foreground: 40 33% 96%;
+    --primary: var(--tathya-off-white);
+    --primary-foreground: 40 33% 96%;
+    --secondary: 222 30% 20%;
+    --secondary-foreground: 40 33% 96%;
+    --muted: 222 30% 20%;
+    --muted-foreground: 220 16% 74%;
+    --border: 222 25% 22%;
+    --input: 222 25% 22%;
+    --primary-text: 222 70% 78%;
+    --destructive-text: 0 82% 72%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+}
+
+/* Override Tailwind text-primary / text-destructive so they use text-only tokens,
+   leaving bg-primary and bg-destructive unchanged. */
+@layer utilities {
+  .text-primary {
+    color: hsl(var(--primary-text));
+  }
+
+  .text-destructive {
+    color: hsl(var(--destructive-text));
+  }
+}

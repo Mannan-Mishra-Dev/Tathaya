@@ -1,0 +1,16 @@
+{
+  "claims": [
+    {
+      "text": "Sample viral claim about election fraud",
+      "claimReview": [
+        {
+          "publisher": { "name": "Snopes", "site": "snopes.com" },
+          "url": "https://www.snopes.com/fact-check/sample/",
+          "title": "Sample Fact Check",
+          "textualRating": "False",
+          "reviewDate": "2024-01-15"
+        }
+      ]
+    }
+  ]
+}

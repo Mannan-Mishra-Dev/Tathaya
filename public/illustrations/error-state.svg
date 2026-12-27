@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 350" width="100%" height="100%" fill="none">
+  <defs>
+    <linearGradient id="errGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fef2f2" />
+      <stop offset="100%" stop-color="#fee2e2" />
+    </linearGradient>
+    <filter id="errShadow" x="-10%" y="-10%" width="120%" height="120%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#b91c1c" flood-opacity="0.08" />
+    </filter>
+  </defs>
+
+  <rect width="500" height="350" rx="16" fill="url(#errGrad)" stroke="#fecaca" stroke-width="1.5" />
+
+  <g filter="url(#errShadow)">
+    <circle cx="250" cy="150" r="60" fill="#ffffff" stroke="#f87171" stroke-width="2" />
+    <path d="M250 110 L250 155" stroke="#ef4444" stroke-width="5" stroke-linecap="round" />
+    <circle cx="250" cy="175" r="4" fill="#ef4444" />
+  </g>
+
+  <!-- Status badge -->
+  <g filter="url(#errShadow)">
+    <rect x="160" y="240" width="180" height="40" rx="8" fill="#ffffff" stroke="#fca5a5" stroke-width="1" />
+    <text x="250" y="265" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#dc2626">SERVICE RECOVERY MODE</text>
+  </g>
+</svg>

@@ -1,0 +1,104 @@
+# ==============================================================================
+# Tathya (tathya/) — Application-Level Git Ignore Configuration
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Environment & Configuration Files
+# ------------------------------------------------------------------------------
+.env
+.env*
+*.env
+!.env.example
+!.env.template
+
+# ------------------------------------------------------------------------------
+# 2. Credentials, Keys and Certificates
+# ------------------------------------------------------------------------------
+credentials.json
+service-account*.json
+secrets*.json
+private.key
+*.pem
+*.p12
+*.pfx
+*.key
+*.jks
+*.keystore
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+*.cert
+*.crt
+
+# ------------------------------------------------------------------------------
+# 3. Database Dumps and Backups
+# ------------------------------------------------------------------------------
+*.sqlite
+*.sqlite3
+*.db
+*.db-journal
+*.dump
+*.bak
+*.sql.bak
+*.sql.gz
+*.sql.tar
+backups/
+database_backups/
+
+# Generic SQL files (preserving Prisma migrations and Docker container init scripts)
+*.sql
+!prisma/migrations/**/*.sql
+!docker/postgres/init.sql
+
+# ------------------------------------------------------------------------------
+# 4. Logs, Debug and Temporary Files
+# ------------------------------------------------------------------------------
+*.log
+logs/
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ------------------------------------------------------------------------------
+# 5. Local Development and Build Artifacts
+# ------------------------------------------------------------------------------
+node_modules/
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+.next/
+out/
+build/
+dist/
+.vercel/
+coverage/
+playwright-report/
+test-results/
+.vitest/
+*.tsbuildinfo
+next-env.d.ts
+
+# IDE & Editor Local Settings
+.idea/
+.vscode/
+
+# ------------------------------------------------------------------------------
+# 6. User Data, Private Uploads & Local Storage
+# ------------------------------------------------------------------------------
+uploads/
+private_uploads/
+user_data/
