@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Tathya — AI-Assisted News Verification Platform
 
 > *"Tathya" (Sanskrit/Hindi transliteration) means "fact" or "truth."*
