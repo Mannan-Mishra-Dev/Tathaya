@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getServerSession } from "@/lib/auth/session";
 import { InvalidVerificationInputError, runVerificationPipeline } from "@/lib/pipeline";
-import { PersistenceUnavailableError, persistenceMode, repository } from "@/lib/store/repository";
+import { PersistenceUnavailableError, persistenceMessage, persistenceMode, repository } from "@/lib/store/repository";
 
 export async function GET(request: NextRequest) {
   try {
@@ -43,12 +43,17 @@ export async function GET(request: NextRequest) {
       targetSessionId = request.cookies.get("tathya_sessionId")?.value;
     }
 
-    const checks = await repository.listChecks({ userId: targetUserId, sessionId: targetSessionId, all: includeAll, limit });
-    return NextResponse.json({ data: checks });
+    const cursor = searchParams.get("cursor") || undefined;
+    const checks = await repository.listChecks({
+      userId: targetUserId, sessionId: targetSessionId, all: includeAll, limit: limit + 1, cursor,
+    });
+    const hasMore = checks.length > limit;
+    const data = checks.slice(0, limit);
+    return NextResponse.json({ data, nextCursor: hasMore ? data[data.length - 1].id : null });
   } catch (err) {
     if (err instanceof PersistenceUnavailableError) {
       return NextResponse.json(
-        { error: { code: err.code, message: "Check history is temporarily unavailable because persistent storage is unavailable." } },
+        { error: { code: err.code, reason: err.reason, message: persistenceMessage(err.reason) } },
         { status: 503 },
       );
     }
@@ -138,7 +143,7 @@ export async function POST(request: NextRequest) {
     }
     if (err instanceof PersistenceUnavailableError) {
       return NextResponse.json(
-        { error: { code: err.code, message: "Verification could not be saved because persistent storage is unavailable. Please try again shortly." } },
+        { error: { code: err.code, reason: err.reason, message: persistenceMessage(err.reason) } },
         { status: 503 },
       );
     }

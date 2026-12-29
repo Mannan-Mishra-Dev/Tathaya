@@ -121,7 +121,7 @@ export async function runVerificationPipeline(input: RunCheckInput): Promise<Run
     // EC-04: Closed platform or private/paywalled
     if (urlCheck.isRestricted && urlCheck.userMessage) {
       const restrictedCheck: StoredCheck = {
-        id: `chk_res_${Date.now()}`,
+        id: `chk_res_${crypto.randomUUID()}`,
         userId: input.userId ?? null,
         sessionId: input.sessionId ?? null,
         inputType: "url",
@@ -150,7 +150,7 @@ export async function runVerificationPipeline(input: RunCheckInput): Promise<Run
     // string or a mock snippet as the article's factual content.
     const message = "This link could not be analyzed because article text extraction is unavailable. Describe the claim in your own words instead.";
     const partialCheck: StoredCheck = {
-      id: `chk_url_${Date.now()}`,
+      id: `chk_url_${crypto.randomUUID()}`,
       userId: input.userId ?? null,
       sessionId: input.sessionId ?? null,
       inputType: "url",
@@ -187,8 +187,18 @@ export async function runVerificationPipeline(input: RunCheckInput): Promise<Run
   if (!input.forceRefresh) {
     const cached = await repository.getCache(hashKey);
     if (cached) {
+      const id = `chk_${crypto.randomUUID()}`;
+      const createdAt = new Date();
+      const check: StoredCheck = {
+        ...cached, id, createdAt, rawInput: trimmed,
+        userId: input.userId ?? null, sessionId: input.sessionId ?? null,
+        evidenceItems: cached.evidenceItems.map((item, index) => ({
+          ...item, id: `ev_${id}_${index + 1}`, checkId: id, createdAt,
+        })),
+      };
+      await repository.saveCheck(check);
       return {
-        check: cached,
+        check,
         isCached: true,
         platform,
       };
@@ -200,7 +210,7 @@ export async function runVerificationPipeline(input: RunCheckInput): Promise<Run
 
   // Search every extracted claim separately. A mock response is never treated as evidence.
   const evidenceItems: StoredEvidenceItem[] = [];
-  const checkId = `chk_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const checkId = `chk_${crypto.randomUUID()}`;
   const claimEvidence = new Map<string, Array<{ stance: "supporting" | "contradicting" | "related"; trustTier: "T1" | "T2" | "T3" | "T4"; publishedAt?: Date }>>();
   let providerUnavailable = claims.length > 0 && !normalizedInput.isSatire && providers.factCheck.name === "fact-check-mock";
   let providerFailures = 0;
@@ -218,7 +228,9 @@ export async function runVerificationPipeline(input: RunCheckInput): Promise<Run
       }),
     );
 
-    const sourceTrustCache = new Map<string, Awaited<ReturnType<typeof repository.getSourceDomain>>>();
+    const domains = outcomes.flatMap(({ result }) => result?.data.map((hit) => hit.sourceDomain) ?? []);
+    const sources = await repository.getSourceDomains(domains);
+    const sourceTrustCache = new Map(sources.map((source) => [source.domain, source]));
     for (const { claim, result } of outcomes) {
       if (!result) continue;
       if (result.mode === "mock") providerUnavailable = true;
@@ -230,15 +242,11 @@ export async function runVerificationPipeline(input: RunCheckInput): Promise<Run
 
       for (const hit of result.data) {
         if (!isEvidenceRelevant(claim.text, hit.claimText)) continue;
-        const publisherKey = hit.sourceDomain.toLocaleLowerCase();
+        const publisherKey = hit.sourceDomain.toLocaleLowerCase().replace(/^www\./, "");
         if (!publisherKey || seenPublishers.has(publisherKey)) continue;
         seenPublishers.add(publisherKey);
 
-        let source = sourceTrustCache.get(publisherKey);
-        if (source === undefined) {
-          source = await repository.getSourceDomain(publisherKey);
-          sourceTrustCache.set(publisherKey, source);
-        }
+        const source = sourceTrustCache.get(publisherKey);
         if (source?.isBlocked) continue;
 
         const trustTier = source?.trustTier ?? "T4";

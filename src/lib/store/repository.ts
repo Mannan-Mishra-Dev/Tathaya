@@ -12,6 +12,7 @@ import type {
   UserRole,
 } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
+import { databaseFailure, type DatabaseFailure } from "@/lib/db/health";
 
 export interface StoredEvidenceItem {
   id: string;
@@ -92,7 +93,7 @@ class MemoryStore {
   loginAttempts: Array<{ identifier: string; ip: string; succeeded: boolean; createdAt: Date }> = [];
 
   constructor() {
-    if (!prisma && process.env.NODE_ENV !== "production") this.seedDefaults();
+    if (!prisma && process.env.NODE_ENV === "test") this.seedDefaults();
   }
 
   private seedDefaults() {
@@ -331,21 +332,35 @@ class MemoryStore {
 
 const memoryStore = new MemoryStore();
 
-export type PersistenceMode = "postgres" | "memory";
+export type PersistenceMode = "postgres" | "memory" | "unconfigured";
 
-export const persistenceMode: PersistenceMode = prisma ? "postgres" : "memory";
+export const persistenceMode: PersistenceMode = prisma ? "postgres" : process.env.NODE_ENV === "test" ? "memory" : "unconfigured";
 
 export class PersistenceUnavailableError extends Error {
   readonly code = "PERSISTENCE_UNAVAILABLE";
+  readonly reason: DatabaseFailure;
 
   constructor(operation: string, cause?: unknown) {
     super(`Persistent storage is unavailable while attempting to ${operation}.`, { cause });
     this.name = "PersistenceUnavailableError";
+    this.reason = cause === undefined ? "configuration_missing" : databaseFailure(cause);
+  }
+}
+
+export function persistenceMessage(reason: DatabaseFailure): string {
+  switch (reason) {
+    case "configuration_missing": return "Database configuration is missing. Configure DATABASE_URL on the server.";
+    case "authentication_failed": return "The database could not authenticate the application. Contact the administrator.";
+    case "timeout": return "The database request timed out. Please try again shortly.";
+    case "migration_required": return "The database schema needs attention. Contact the administrator.";
+    case "disconnected": return "The database is currently disconnected. Please try again shortly.";
+    default: return "Persistent storage is temporarily unavailable. Please try again shortly.";
   }
 }
 
 function assertMemoryModeAllowed(operation: string): void {
-  if (!prisma && process.env.NODE_ENV === "production") {
+  // The in-memory implementation is exclusively a test fixture.
+  if (process.env.NODE_ENV !== "test") {
     throw new PersistenceUnavailableError(operation);
   }
 }
@@ -428,7 +443,7 @@ export const repository = {
     return memoryStore.checks.get(id) ?? null;
   },
 
-  async listChecks(options?: { userId?: string; sessionId?: string; all?: boolean; limit?: number }): Promise<StoredCheck[]> {
+  async listChecks(options?: { userId?: string; sessionId?: string; all?: boolean; limit?: number; cursor?: string }): Promise<StoredCheck[]> {
     if (prisma) {
       try {
         const where = options?.userId
@@ -441,7 +456,8 @@ export const repository = {
         const found = await prisma.check.findMany({
           where,
           include: { evidenceItems: true },
-          orderBy: { createdAt: "desc" },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          ...(options?.cursor ? { cursor: { id: options.cursor }, skip: 1 } : {}),
           take: options?.limit ?? 50,
         });
         return found.map((c) => ({
@@ -457,12 +473,11 @@ export const repository = {
     }
 
     assertMemoryModeAllowed("list checks");
-    const all = Array.from(memoryStore.checks.values());
-    all.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-    if (options?.userId) return all.filter((c) => c.userId === options.userId).slice(0, options.limit ?? 50);
-    if (options?.sessionId) return all.filter((c) => c.sessionId === options.sessionId).slice(0, options.limit ?? 50);
-    if (!options?.all) return [];
-    return all.slice(0, options?.limit ?? 50);
+    const all = Array.from(memoryStore.checks.values())
+      .filter((c) => options?.userId ? c.userId === options.userId : options?.sessionId ? c.sessionId === options.sessionId : options?.all)
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id.localeCompare(a.id));
+    const start = options?.cursor ? all.findIndex((c) => c.id === options.cursor) + 1 : 0;
+    return all.slice(start, start + (options?.limit ?? 50));
   },
 
   async deleteCheck(id: string): Promise<boolean> {
@@ -500,6 +515,24 @@ export const repository = {
 
   // Cache
   async getCache(hashKey: string): Promise<StoredCheck | null> {
+    if (prisma) {
+      try {
+        const item = await prisma.claimCache.findUnique({ where: { hashKey } });
+        if (!item || item.expiresAt <= new Date() || item.invalidatedAt) return null;
+        const payload = item.payload as unknown as StoredCheck;
+        return {
+          ...payload,
+          createdAt: new Date(payload.createdAt),
+          evidenceItems: payload.evidenceItems.map((e) => ({
+            ...e,
+            createdAt: new Date(e.createdAt),
+            publishedAt: e.publishedAt ? new Date(e.publishedAt) : null,
+          })),
+        };
+      } catch (err) {
+        throw logDatabaseFailure("read cache", err);
+      }
+    }
     assertMemoryModeAllowed("read cache");
     const item = memoryStore.claimCaches.get(hashKey);
     if (item && item.expiresAt > new Date()) {
@@ -509,8 +542,23 @@ export const repository = {
   },
 
   async setCache(hashKey: string, check: StoredCheck, ttlDays = 30): Promise<void> {
-    assertMemoryModeAllowed("write cache");
     const expiresAt = new Date(Date.now() + ttlDays * 24 * 3600 * 1000);
+    if (prisma) {
+      try {
+        const payload = JSON.parse(JSON.stringify({
+          ...check, id: "", userId: null, sessionId: null, rawInput: "",
+        }));
+        await prisma.claimCache.upsert({
+          where: { hashKey },
+          create: { hashKey, hashType: "claim", payload, expiresAt },
+          update: { payload, expiresAt, invalidatedAt: null },
+        });
+      } catch (err) {
+        throw logDatabaseFailure("write cache", err);
+      }
+      return;
+    }
+    assertMemoryModeAllowed("write cache");
     memoryStore.claimCaches.set(hashKey, { payload: check, expiresAt });
   },
 
@@ -622,6 +670,23 @@ export const repository = {
   },
 
   // Sources allow-list
+  async getSourceDomains(domains: string[]): Promise<StoredSourceDomain[]> {
+    const clean = [...new Set(domains.map((d) => d.toLowerCase().replace(/^www\./, "")))];
+    if (!clean.length) return [];
+    if (prisma) {
+      try {
+        return await prisma.sourceDomain.findMany({ where: { domain: { in: clean } } });
+      } catch (err) {
+        throw logDatabaseFailure("find source domains", err);
+      }
+    }
+    assertMemoryModeAllowed("find source domains");
+    return clean.flatMap((domain) => {
+      const item = memoryStore.sourceDomains.get(domain);
+      return item ? [item] : [];
+    });
+  },
+
   async listSourceDomains(): Promise<StoredSourceDomain[]> {
     if (prisma) {
       try {
@@ -655,6 +720,29 @@ export const repository = {
     notes?: string;
   }): Promise<StoredSourceDomain> {
     const clean = source.domain.toLowerCase().replace(/^www\./, "");
+    if (prisma) {
+      try {
+        const [updated] = await prisma.$transaction([
+          prisma.sourceDomain.upsert({
+          where: { domain: clean },
+          update: {
+            trustTier: source.trustTier,
+            isSatire: source.isSatire,
+            isBlocked: source.isBlocked,
+            notes: source.notes,
+          },
+          create: { ...source, domain: clean },
+          }),
+          prisma.claimCache.updateMany({
+            where: { invalidatedAt: null, expiresAt: { gt: new Date() } },
+            data: { invalidatedAt: new Date() },
+          }),
+        ]);
+        return updated;
+      } catch (err) {
+        throw logDatabaseFailure("update source domain", err);
+      }
+    }
     assertMemoryModeAllowed("update source domain");
     const existing = memoryStore.sourceDomains.get(clean);
     const record: StoredSourceDomain = {
@@ -666,29 +754,6 @@ export const repository = {
       updatedAt: new Date(),
       createdAt: existing?.createdAt ?? new Date(),
     };
-    if (prisma) {
-      try {
-        await prisma.sourceDomain.upsert({
-          where: { domain: clean },
-          update: {
-            trustTier: record.trustTier,
-            isSatire: record.isSatire,
-            isBlocked: record.isBlocked,
-            notes: record.notes,
-          },
-          create: {
-            domain: clean,
-            trustTier: record.trustTier,
-            isSatire: record.isSatire,
-            isBlocked: record.isBlocked,
-            notes: record.notes,
-          },
-        });
-      } catch (err) {
-        throw logDatabaseFailure("update source domain", err);
-      }
-      return record;
-    }
     memoryStore.sourceDomains.set(clean, record);
     return record;
   },

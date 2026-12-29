@@ -3,6 +3,7 @@ import { NextRequest } from "next/server";
 
 const { prismaMock } = vi.hoisted(() => ({
   prismaMock: {
+    claimCache: { findUnique: vi.fn().mockResolvedValue(null) },
     check: {
       create: vi.fn().mockRejectedValue(new Error("connection refused")),
     },
