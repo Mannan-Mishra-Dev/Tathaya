@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Cookie, Shield, Check, X, Settings2 } from "lucide-react";
+import { Cookie, Settings2 } from "lucide-react";
 
 export interface CookiePreferences {
   essential: true; // Always true

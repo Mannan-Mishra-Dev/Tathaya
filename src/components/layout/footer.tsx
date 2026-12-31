@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ShieldCheck, Github, Globe } from "lucide-react";
+import { ShieldCheck, Globe } from "lucide-react";
 
 export function Footer() {
   return (
@@ -17,7 +17,6 @@ export function Footer() {
           </p>
         </div>
 
-        {/* Primary and Legal Navigation */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
           <Link href="/" className="hover:text-foreground transition-colors">
             Verify Claim
@@ -46,14 +45,14 @@ export function Footer() {
         <div className="flex items-center gap-3 text-xs font-mono text-muted-foreground">
           <span>Engine: v1.0.0</span>
           <span className="h-3 w-px bg-border" />
-          <a
+          <Link
             href="/"
             className="hover:text-foreground inline-flex items-center gap-1"
             title="Tathya Portal"
           >
             <Globe className="h-3.5 w-3.5" />
             <span>Tathya</span>
-          </a>
+          </Link>
         </div>
       </div>
 

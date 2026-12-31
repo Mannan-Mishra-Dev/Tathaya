@@ -35,6 +35,7 @@ export class MockLlmProvider implements LlmProvider {
   }
 
   async explainVerdict(_input: LlmExplainInput): Promise<ProviderResult<string>> {
+    void _input;
     return wrap(
       this.name,
       `Mock mode did not generate an evidence-based explanation. No live fact-check was performed.`,

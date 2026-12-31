@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { hasDatabase, hasRedis } from "@/lib/config/env";
+import { hasDatabase } from "@/lib/config/env";
 import { getPrisma, prisma } from "@/lib/db/prisma";
 import { getRedis, isRedisConfigured } from "@/lib/redis/client";
 import { createProviders, getAggregateProviderMode } from "@/lib/providers";

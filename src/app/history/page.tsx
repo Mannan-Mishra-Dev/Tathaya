@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -10,7 +10,6 @@ import {
   XCircle,
   HelpCircle,
   Sparkles,
-  RotateCw,
   Trash2,
   Calendar,
   Layers,
@@ -50,11 +49,7 @@ export default function HistoryPage() {
   });
   const [isDeleting, setIsDeleting] = useState(false);
 
-  useEffect(() => {
-    fetchHistory();
-  }, []);
-
-  async function fetchHistory() {
+  const fetchHistory = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
@@ -65,15 +60,19 @@ export default function HistoryPage() {
       }
       const json = await res.json();
       setChecks(json.data || []);
-      if (json.data && json.data.length > 0 && !selectedCheck) {
-        setSelectedCheck(json.data[0]);
+      if (json.data && json.data.length > 0) {
+        setSelectedCheck((current) => current ?? json.data[0]);
       }
     } catch (err) {
       setError((err as Error).message || "Unable to reach the verification vault.");
     } finally {
       setIsLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    fetchHistory();
+  }, [fetchHistory]);
 
   // Filter checks based on debounced search and verdict category
   const filteredChecks = checks.filter((c) => {
@@ -234,7 +233,6 @@ export default function HistoryPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 md:py-12 space-y-6">
-      {/* Page Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border/60 pb-6">
         <div>
           <div className="inline-flex items-center gap-1.5 rounded bg-primary/10 px-2.5 py-1 text-xs font-mono font-medium text-primary mb-2">
@@ -257,7 +255,6 @@ export default function HistoryPage() {
         </Link>
       </div>
 
-      {/* Error state alert */}
       {error && (
         <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-4 text-xs text-destructive flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -273,7 +270,6 @@ export default function HistoryPage() {
         </div>
       )}
 
-      {/* Search and Filter Bar */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-muted-foreground" />

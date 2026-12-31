@@ -6,7 +6,6 @@ import {
   Database,
   AlertCircle,
   ArrowRight,
-  CheckCircle2,
   FileText,
   Lock,
   Search,
@@ -15,7 +14,6 @@ import {
 export default function AboutPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 md:py-16 space-y-12">
-      {/* Page Header */}
       <div className="space-y-3 border-b border-border/60 pb-8">
         <div className="inline-flex items-center gap-1.5 rounded bg-primary/10 px-2.5 py-1 text-xs font-mono font-medium text-primary">
           <ShieldCheck className="h-4 w-4" />
@@ -69,7 +67,6 @@ export default function AboutPage() {
           </div>
         </div>
 
-        {/* Workflow Diagram */}
         <div className="rounded-xl border border-border bg-card p-2 md:p-4 shadow-xs overflow-hidden mt-4">
           <Image
             src="/illustrations/news-verification.svg"
@@ -81,7 +78,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Source Trust Tiers Table */}
       <section className="space-y-4">
         <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
           <Scale className="h-5 w-5 text-primary" />

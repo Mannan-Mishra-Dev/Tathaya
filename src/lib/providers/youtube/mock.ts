@@ -6,6 +6,7 @@ export class MockYoutubeProvider implements YoutubeProvider {
   readonly name = "youtube-mock";
 
   async search(_query: YoutubeSearchQuery): Promise<ProviderResult<RawEvidenceHit[]>> {
+    void _query;
     const data: RawEvidenceHit[] = [
       {
         sourceName: "YouTube � Fact-check explainer",

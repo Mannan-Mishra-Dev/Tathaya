@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, Home, History, HelpCircle, ShieldCheck } from "lucide-react";
+import { Home, History, HelpCircle } from "lucide-react";
 
 export default function NotFound() {
   return (

@@ -1,24 +1,16 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Link from "next/link";
 import {
   ShieldAlert,
-  Database,
   CheckCircle2,
-  AlertTriangle,
   AlertCircle,
   Plus,
   RotateCw,
-  Mail,
-  Filter,
-  Layers,
-  ExternalLink,
   Search,
 } from "lucide-react";
 import type { StoredContactReport, StoredSourceDomain } from "@/lib/store/repository";
 import { useDebounce } from "@/lib/utils/timing";
-import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<"sources" | "reports">("sources");
@@ -231,7 +223,7 @@ export default function AdminPage() {
                 <label className="text-xs font-semibold text-foreground">Trust Tier</label>
                 <select
                   value={trustTier}
-                  onChange={(e) => setTrustTier(e.target.value as any)}
+                  onChange={(e) => setTrustTier(e.target.value as typeof trustTier)}
                   className="w-full rounded border border-input bg-background px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   <option value="T1">T1 — Highest Trust (IFCN, Official)</option>
@@ -389,7 +381,7 @@ export default function AdminPage() {
                     <span className="text-muted-foreground text-[11px]">Status:</span>
                     <select
                       value={report.status}
-                      onChange={(e) => handleUpdateReportStatus(report.id, e.target.value as any)}
+                      onChange={(e) => handleUpdateReportStatus(report.id, e.target.value as Parameters<typeof handleUpdateReportStatus>[1])}
                       className="rounded border border-input bg-background px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
                     >
                       <option value="open">Open</option>
