@@ -45,7 +45,7 @@ export function Header() {
   }
 
   const nav = [
-    { href: "/", label: "Verify Claim" },
+    { href: "/verify", label: "Verify Claim" },
     { href: "/history", label: "History", roleRequired: "registered" },
     { href: "/about", label: "About & Methodology" },
     { href: "/contact", label: "Contact Us" },

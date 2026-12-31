@@ -1,10 +1,7 @@
 import type { Metadata } from "next";
-import { Header } from "@/components/layout/header";
-import { Footer } from "@/components/layout/footer";
+import { SiteShell } from "@/components/layout/site-shell";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
-import { CookieConsent } from "@/components/analytics/cookie-consent";
-import { CommandPalette } from "@/components/layout/command-palette";
 import "./globals.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL || "https://tathya.io";
@@ -83,13 +80,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-screen font-sans bg-background text-foreground antialiased selection:bg-primary/20">
         <GoogleAnalytics gaId={gaId} />
         <ThemeProvider>
-          <div className="flex min-h-screen flex-col">
-            <Header />
-            <main className="flex-1">{children}</main>
-            <Footer />
-          </div>
-          <CommandPalette />
-          <CookieConsent />
+          <SiteShell>{children}</SiteShell>
         </ThemeProvider>
       </body>
     </html>

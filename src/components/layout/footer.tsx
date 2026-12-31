@@ -18,7 +18,7 @@ export function Footer() {
         </div>
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
-          <Link href="/" className="hover:text-foreground transition-colors">
+          <Link href="/verify" className="hover:text-foreground transition-colors">
             Verify Claim
           </Link>
           <Link href="/about" className="hover:text-foreground transition-colors">
