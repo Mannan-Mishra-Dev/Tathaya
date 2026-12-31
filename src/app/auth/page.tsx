@@ -25,7 +25,7 @@ export default function AuthPage() {
 function AuthPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextUrl = searchParams.get("next") || "/";
+  const nextUrl = "/verify";
   const defaultTab = searchParams.get("tab") === "register" ? "register" : "login";
 
   const [activeTab, setActiveTab] = useState<"login" | "register">(defaultTab);
@@ -103,7 +103,7 @@ function AuthPageContent() {
 
       setSuccessMsg("Signed in successfully!");
       setTimeout(() => {
-        router.push(demoEmail.includes("admin") ? "/admin" : nextUrl);
+        router.push(nextUrl);
         router.refresh();
       }, 500);
     } catch (err) {

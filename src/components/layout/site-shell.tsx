@@ -9,7 +9,7 @@ import { CookieConsent } from "@/components/analytics/cookie-consent";
 export function SiteShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
-  if (pathname === "/") return <main>{children}</main>;
+  if (pathname === "/" || pathname === "/auth") return <main>{children}</main>;
 
   return (
     <>

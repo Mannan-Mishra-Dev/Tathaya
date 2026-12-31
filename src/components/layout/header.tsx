@@ -115,14 +115,7 @@ export function Header() {
                 <span className="font-medium">Sign Out</span>
               </button>
             </div>
-          ) : (
-            <Link
-              href="/auth"
-              className="hidden sm:inline-flex rounded bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-colors"
-            >
-              Sign In
-            </Link>
-          )}
+          ) : null}
 
           <button
             onClick={() => {
@@ -180,18 +173,7 @@ export function Header() {
                 <span>Sign Out</span>
               </button>
             </div>
-          ) : (
-            <div className="flex items-center justify-between gap-2 pt-1 pb-2">
-              <span className="text-xs text-muted-foreground font-mono">Guest Mode (5 checks/day)</span>
-              <Link
-                href="/auth"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-colors"
-              >
-                Sign In / Register
-              </Link>
-            </div>
-          )}
+          ) : null}
 
           {/* Links List */}
           <nav className="flex flex-col space-y-1" aria-label="Mobile Navigation">

@@ -30,10 +30,10 @@ export default function HomePage() {
           <h2 id="access-title">Access Tathya</h2>
           <p className={styles.panelLead}>Choose how you want to continue.</p>
           <div className={styles.authLinks}>
-            <Link className={styles.primary} href="/auth?next=%2Fverify">
+            <Link className={styles.primary} href="/auth">
               Sign In <ArrowRight size={18} aria-hidden />
             </Link>
-            <Link className={styles.secondary} href="/auth?tab=register&next=%2Fverify">
+            <Link className={styles.secondary} href="/auth?tab=register">
               Sign Up <ArrowUpRight size={18} aria-hidden />
             </Link>
           </div>
