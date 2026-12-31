@@ -1,6 +1,7 @@
 import { getEnv } from "@/lib/config/env";
-import { recordProviderModes, resolveProviderMode } from "@/lib/config/provider-mode";
+import { getConfiguredProviderMode, recordProviderModes, resolveProviderMode } from "@/lib/config/provider-mode";
 import { MockEmailProvider } from "./email/mock";
+import { CrossrefContextProvider } from "./fact-check/crossref";
 import { GoogleFactCheckProvider } from "./fact-check/google-fact-check";
 import { MockFactCheckProvider } from "./fact-check/mock";
 import { GeminiLlmProvider } from "./llm/gemini";
@@ -58,6 +59,7 @@ export function createProviders(): ProviderBundle {
   return {
     llm: llm.instance,
     factCheck: factCheck.instance,
+    contextProviders: env.CROSSREF_EVIDENCE_ENABLED === "true" && getConfiguredProviderMode() !== "mock" ? [new CrossrefContextProvider()] : [],
     newsSearch: newsSearch.instance,
     youtube: youtube.instance,
     pageFetcher: pageFetcher.instance,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import {
   ShieldCheck,
@@ -33,6 +33,12 @@ export default function HomePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [loadingStage, setLoadingStage] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [databaseUnavailable, setDatabaseUnavailable] = useState(false);
+  const [isCheckingDatabase, setIsCheckingDatabase] = useState(false);
+  const requestInFlight = useRef(false);
+  const retryInFlight = useRef(false);
+  const lastRecheck = useRef(false);
+  const lastRequest = useRef<{ input: string; mode: "url" | "text"; key: string } | null>(null);
   const [currentCheck, setCurrentCheck] = useState<StoredCheck | null>(null);
   const [isCachedResult, setIsCachedResult] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -66,11 +72,12 @@ export default function HomePage() {
 
   const currentInputValue = inputMode === "url" ? urlInput : textInput;
   const isSubmitDisabled =
-    isLoading ||
+    isLoading || isCheckingDatabase ||
     (inputMode === "url" && !urlInput.trim()) ||
     (inputMode === "text" && textInput.trim().length < 15);
 
   async function handleVerify(overrideInput?: string, overrideMode?: "url" | "text") {
+    if (requestInFlight.current || retryInFlight.current) return;
     const mode = overrideMode || inputMode;
     const raw = (overrideInput !== undefined ? overrideInput : currentInputValue).trim();
 
@@ -80,6 +87,12 @@ export default function HomePage() {
       return;
     }
 
+    requestInFlight.current = true;
+    lastRecheck.current = false;
+    const previous = lastRequest.current;
+    const requestKey = previous?.input === raw && previous.mode === mode ? previous.key : crypto.randomUUID();
+    lastRequest.current = { input: raw, mode, key: requestKey };
+    setDatabaseUnavailable(false);
     setError(null);
     setIsLoading(true);
     setSavedSuccess(false);
@@ -91,7 +104,7 @@ export default function HomePage() {
     try {
       const res = await fetch("/api/checks", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Idempotency-Key": requestKey },
         signal: controller.signal,
         body: JSON.stringify({
           input: raw,
@@ -101,6 +114,7 @@ export default function HomePage() {
 
       const json = await res.json();
       if (!res.ok) {
+        if (json.error?.code === "PERSISTENCE_UNAVAILABLE") setDatabaseUnavailable(true);
         throw new Error(json.error?.message || "Failed to complete verification.");
       }
 
@@ -124,25 +138,60 @@ export default function HomePage() {
       }
     } finally {
       clearTimeout(timeoutId);
+      requestInFlight.current = false;
       setIsLoading(false);
       setLoadingStage("");
     }
   }
 
+  async function handleRetry() {
+    const previous = lastRequest.current;
+    if ((!previous && !lastRecheck.current) || requestInFlight.current || retryInFlight.current) return;
+    async function repeatRequest() {
+      if (lastRecheck.current) await handleRecheck();
+      else if (previous) await handleVerify(previous.input, previous.mode);
+    }
+    if (!databaseUnavailable) {
+      await repeatRequest();
+      return;
+    }
+    retryInFlight.current = true;
+    setIsCheckingDatabase(true);
+    let recovered = false;
+    try {
+      const response = await fetch("/api/health/database", { cache: "no-store" });
+      recovered = response.ok;
+      if (!recovered) setError("The database is still unavailable. Please try again shortly.");
+    } catch {
+      setError("Could not check database status. Please try again.");
+    } finally {
+      retryInFlight.current = false;
+      setIsCheckingDatabase(false);
+    }
+    if (recovered) await repeatRequest();
+  }
+
   async function handleRecheck() {
-    if (!currentCheck) return;
+    if (!currentCheck || requestInFlight.current || retryInFlight.current) return;
+    requestInFlight.current = true;
+    lastRecheck.current = true;
+    setDatabaseUnavailable(false);
     setIsLoading(true);
     setError(null);
     setLoadingStage("Refreshing live evidence trail...");
     try {
       const res = await fetch(`/api/checks/${currentCheck.id}/recheck`, { method: "POST" });
       const json = await res.json();
-      if (!res.ok) throw new Error(json.error?.message || "Recheck failed");
+      if (!res.ok) {
+        if (json.error?.code === "PERSISTENCE_UNAVAILABLE") setDatabaseUnavailable(true);
+        throw new Error(json.error?.message || "Recheck failed");
+      }
       setCurrentCheck(json.data);
       setIsCachedResult(false);
     } catch (err) {
       setError((err as Error).message);
     } finally {
+      requestInFlight.current = false;
       setIsLoading(false);
       setLoadingStage("");
     }
@@ -343,10 +392,11 @@ export default function HomePage() {
               </div>
             </div>
             <button
-              onClick={() => handleVerify()}
+              onClick={handleRetry}
+              disabled={isLoading || isCheckingDatabase}
               className="rounded border border-destructive/40 bg-background px-3 py-1 font-semibold hover:bg-muted transition-colors shrink-0"
             >
-              Retry
+              {isCheckingDatabase ? "Checking..." : "Retry"}
             </button>
           </div>
         )}
@@ -395,6 +445,7 @@ export default function HomePage() {
               <button
                 key={idx}
                 onClick={() => loadSample(sample)}
+                disabled={isLoading || isCheckingDatabase}
                 className="flex flex-col text-left rounded border border-border/70 bg-muted/30 p-2.5 text-xs hover:bg-muted/70 hover:border-primary/40 transition-colors"
               >
                 <div className="flex items-center justify-between font-semibold text-foreground">
@@ -462,11 +513,11 @@ export default function HomePage() {
               {/* Score Display */}
               <div className="flex flex-col items-center justify-center p-6 rounded-lg border bg-muted/20 text-center">
                 <div className="text-xs uppercase font-mono tracking-wider text-muted-foreground mb-1">
-                  Credibility Score
+                  Evidence Score · not a probability
                 </div>
                 {currentCheck.score !== null ? (
                   <div className={`text-5xl md:text-6xl font-black tracking-tight ${badge.scoreColor}`}>
-                    {currentCheck.score}%
+                    {currentCheck.score} / 100
                   </div>
                 ) : (
                   <div className={`text-2xl font-bold tracking-tight ${badge.scoreColor}`}>
@@ -498,6 +549,23 @@ export default function HomePage() {
                   <p>{currentCheck.explanation}</p>
                 </div>
 
+                {currentCheck.retrievalDetails?.providers?.length ? (
+                  <div className="rounded border border-border p-3 text-xs space-y-1">
+                    <div className="font-semibold">Evidence retrieval {isCachedResult ? "· cached result" : ""}</div>
+                    {currentCheck.retrievalDetails.providers.map(report => (
+                      <div key={report.provider} className="text-muted-foreground">
+                        <span className="font-medium">{report.provider === "fact-check-google" ? "Google Fact Check Tools" : report.provider}</span>
+                        {" · "}{report.status.replace(/_/g, " ")}{" · "}{report.count} sources{" · "}{report.message}
+                        {" · "}{new Date(report.checkedAt).toLocaleString()}
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+                {currentCheck.status === "partial" && (
+                  <div className="rounded border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+                    Partial verification. {currentCheck.partialReason || "Some evidence could not be checked."}
+                  </div>
+                )}
                 {currentCheck.isDeveloping && (
                   <div className="flex items-center gap-2 rounded border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-300">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -573,7 +641,7 @@ export default function HomePage() {
                     <HelpCircle className="h-4 w-4 text-muted-foreground" />
                     <span>Related &amp; Inconclusive Context ({relatedItems.length})</span>
                   </div>
-                  <span className="text-[11px] font-mono text-muted-foreground">Neutral reporting / Satire</span>
+                  <span className="text-[11px] font-mono text-muted-foreground">Context only</span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   {relatedItems.map((item) => (
@@ -594,7 +662,7 @@ function EvidenceCard({ item }: { item: StoredEvidenceItem }) {
     T1: { label: "Tier 1: IFCN / Official", class: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30" },
     T2: { label: "Tier 2: News Wire", class: "bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/30" },
     T3: { label: "Tier 3: Regional / Expert", class: "bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/30" },
-    T4: { label: "Tier 4: Unvetted / Satire", class: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30" },
+    T4: { label: "Tier 4: Unvetted", class: "bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/30" },
   };
 
   const currentTier = tierBadges[item.trustTier] || tierBadges.T3;
@@ -626,9 +694,10 @@ function EvidenceCard({ item }: { item: StoredEvidenceItem }) {
         {item.summary}
       </p>
 
+      {item.retrievedAt && <div className="mt-2 text-[10px] text-muted-foreground">Retrieved {new Date(item.retrievedAt).toLocaleString()} {item.providerName ? " · " + item.providerName : ""}</div>}
       <div className="mt-2.5 flex items-center justify-between text-[11px] pt-2 border-t border-border/40">
         <span className="text-muted-foreground font-mono text-[10px]">
-          {item.publishedAt ? new Date(item.publishedAt).toLocaleDateString() : "Recent Record"}
+          {item.publishedAt ? new Date(item.publishedAt).toLocaleDateString() : "Publication date unavailable"}
         </span>
 
         <a

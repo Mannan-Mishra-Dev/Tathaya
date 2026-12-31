@@ -17,6 +17,7 @@ const envSchema = z.object({
   GEMINI_MODEL_FAST: z.string().default("gemini-2.0-flash"),
   GEMINI_MODEL_QUALITY: z.string().default("gemini-2.0-pro"),
   GOOGLE_FACT_CHECK_API_KEY: z.string().optional(),
+  CROSSREF_EVIDENCE_ENABLED: z.enum(["true", "false"]).default("false"),
   NEWS_API_KEY: z.string().optional(),
   SEARCH_API_KEY: z.string().optional(),
   YOUTUBE_DATA_API_KEY: z.string().optional(),

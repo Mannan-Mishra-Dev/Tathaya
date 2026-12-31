@@ -161,11 +161,13 @@ model Check {
   providerMode     ProviderMode   @default(auto)
   status           CheckStatus    @default(complete)
   partialReason    String?
+  retrievalDetails Json?
   createdAt        DateTime       @default(now())
 
   user           User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
   evidenceItems  EvidenceItem[]
   contactReports ContactReport[]
+  submission VerificationSubmission?
 
   @@index([userId, createdAt])
   @@index([sessionId, createdAt])
@@ -189,6 +191,8 @@ model EvidenceItem {
   check Check @relation(fields: [checkId], references: [id], onDelete: Cascade)
 
   @@index([checkId])
+  providerName String?
+  retrievedAt DateTime?
 }
 
 model SourceDomain {
@@ -231,4 +235,25 @@ model ClaimCache {
   createdAt     DateTime  @default(now())
 
   @@index([expiresAt])
+}
+
+// Coordinates one verification per scoped, normalized submission.
+model VerificationSubmission {
+  key String @id
+  state String
+  token String
+  expiresAt DateTime
+  checkId String? @unique
+  check Check? @relation(fields: [checkId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([expiresAt])
+}
+
+// Binds a client retry key to exactly one scoped submission identity.
+model SubmissionRequestKey {
+  key String @id
+  submissionKey String
+  createdAt DateTime @default(now())
 }

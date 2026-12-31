@@ -44,7 +44,15 @@ export function computeCredibilityScore(params: {
   partialReason?: string;
   isDeveloping?: boolean;
 }): ScoringResult {
-  const { claim, evidence, isSatire, satireReason, isPartial = false, partialReason, isDeveloping = false } = params;
+  const { claim, evidence: rawEvidence, isSatire, satireReason, isPartial = false, partialReason, isDeveloping = false } = params;
+  // Current-state claims need recent dated reviews. Historical claims retain older evidence.
+  const timeSensitive = /\b(current|currently|today|latest|right now|this year|yesterday)\b/i.test(claim);
+  const now = Date.now();
+  const evidence = rawEvidence.map((item) => {
+    const date = item.publishedAt?.getTime();
+    const stale = timeSensitive && (date === undefined || !Number.isFinite(date) || date > now || now - date > 90 * 86400000);
+    return stale ? { ...item, stance: "related" as const } : item;
+  });
 
   // EC-10: Satire / Opinion — Not Scored
   if (isSatire) {

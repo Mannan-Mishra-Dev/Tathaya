@@ -8,6 +8,7 @@ export interface ProviderResult<T> {
   latencyMs: number;
   partial?: boolean;
   partialReason?: string;
+  status?: import("./retrieval-status").RetrievalState;
 }
 
 export interface NormalizedClaim {
@@ -77,6 +78,7 @@ export interface EmailMessage {
 export interface ProviderBundle {
   llm: import("./llm/interface").LlmProvider;
   factCheck: import("./fact-check/interface").FactCheckProvider;
+  contextProviders?: import("./fact-check/interface").FactCheckProvider[];
   newsSearch: import("./news-search/interface").NewsSearchProvider;
   youtube: import("./youtube/interface").YoutubeProvider;
   pageFetcher: import("./page-fetcher/interface").PageFetcherProvider;

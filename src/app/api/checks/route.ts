@@ -1,8 +1,10 @@
+import { createHash, randomUUID } from "node:crypto";
+import { submitVerification, VerificationPendingError, IdempotencyConflictError } from "@/lib/pipeline/submission";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getServerSession } from "@/lib/auth/session";
-import { InvalidVerificationInputError, runVerificationPipeline } from "@/lib/pipeline";
-import { PersistenceUnavailableError, persistenceMode, repository } from "@/lib/store/repository";
+import { InvalidVerificationInputError } from "@/lib/pipeline";
+import { PersistenceUnavailableError, persistenceMessage, persistenceMode, repository } from "@/lib/store/repository";
 
 export async function GET(request: NextRequest) {
   try {
@@ -43,12 +45,17 @@ export async function GET(request: NextRequest) {
       targetSessionId = request.cookies.get("tathya_sessionId")?.value;
     }
 
-    const checks = await repository.listChecks({ userId: targetUserId, sessionId: targetSessionId, all: includeAll, limit });
-    return NextResponse.json({ data: checks });
+    const cursor = searchParams.get("cursor") || undefined;
+    const checks = await repository.listChecks({
+      userId: targetUserId, sessionId: targetSessionId, all: includeAll, limit: limit + 1, cursor,
+    });
+    const hasMore = checks.length > limit;
+    const data = checks.slice(0, limit);
+    return NextResponse.json({ data, nextCursor: hasMore ? data[data.length - 1].id : null });
   } catch (err) {
     if (err instanceof PersistenceUnavailableError) {
       return NextResponse.json(
-        { error: { code: err.code, message: "Check history is temporarily unavailable because persistent storage is unavailable." } },
+        { error: { code: err.code, reason: err.reason, message: persistenceMessage(err.reason) } },
         { status: 503 },
       );
     }
@@ -99,10 +106,18 @@ export async function POST(request: NextRequest) {
   try {
     const session = await getServerSession(request);
     const userId = session.isAuthenticated ? session.userId : null;
-    const sessionId = request.cookies.get("tathya_sessionId")?.value || `sess_${Date.now()}`;
+    const requestKey = request.headers.get("Idempotency-Key");
+    if (requestKey && requestKey.length > 128) {
+      return NextResponse.json({ error: { code: "INVALID_IDEMPOTENCY_KEY", message: "Idempotency key is too long." } }, { status: 400 });
+    }
+    const sessionId = request.cookies.get("tathya_sessionId")?.value ||
+      (requestKey && requestKey.length <= 128
+        ? "sess_" + createHash("sha256").update(requestKey).digest("hex")
+        : "sess_" + randomUUID());
 
-    const result = await runVerificationPipeline({
+    const result = await submitVerification({
       rawInput: input,
+      idempotencyKey: requestKey || undefined,
       inputType,
       userId,
       sessionId,
@@ -130,6 +145,12 @@ export async function POST(request: NextRequest) {
 
     return response;
   } catch (err) {
+    if (err instanceof IdempotencyConflictError) {
+      return NextResponse.json({ error: { code: "IDEMPOTENCY_CONFLICT", message: err.message } }, { status: 409 });
+    }
+    if (err instanceof VerificationPendingError) {
+      return NextResponse.json({ error: { code: "VERIFICATION_IN_PROGRESS", message: err.message } }, { status: 409 });
+    }
     if (err instanceof InvalidVerificationInputError) {
       return NextResponse.json(
         { error: { code: "INVALID_INPUT", message: err.message } },
@@ -138,7 +159,7 @@ export async function POST(request: NextRequest) {
     }
     if (err instanceof PersistenceUnavailableError) {
       return NextResponse.json(
-        { error: { code: err.code, message: "Verification could not be saved because persistent storage is unavailable. Please try again shortly." } },
+        { error: { code: err.code, reason: err.reason, message: persistenceMessage(err.reason) } },
         { status: 503 },
       );
     }

@@ -25,6 +25,7 @@ export const ROUTE_REGISTRY: RouteDeclaration[] = [
   { pattern: "/admin", minRole: "admin", description: "Admin dashboard" },
   { pattern: "/admin/*", minRole: "admin", description: "Admin sub-pages" },
   { pattern: "/api/health", minRole: "anonymous", description: "Health check" },
+  { pattern: "/api/health/database", minRole: "anonymous", description: "Database health check" },
   { pattern: "/api/checks", minRole: "anonymous", description: "Create check (rate-limited)" },
   { pattern: "/api/checks/*", minRole: "anonymous", description: "Check detail / actions" },
   { pattern: "/api/auth/*", minRole: "anonymous", description: "Auth endpoints" },

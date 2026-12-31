@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
 import type { CheckInputType, ProviderMode } from "@prisma/client";
+import type { ProviderReport } from "@/lib/providers/retrieval-status";
 import { createProviders, getAggregateProviderMode } from "@/lib/providers";
 import { repository, type StoredCheck, type StoredEvidenceItem } from "@/lib/store/repository";
+import { getEnv } from "@/lib/config/env";
 import { extractCandidateClaims } from "./claims";
 import { isEvidenceRelevant } from "./evidence-relevance";
 import { normalizeClaimText } from "./normalizer";
@@ -14,6 +16,7 @@ export interface RunCheckInput {
   userId?: string | null;
   sessionId?: string | null;
   forceRefresh?: boolean;
+  persistCheck?: (check: StoredCheck) => Promise<StoredCheck>;
 }
 
 export interface RunCheckResponse {
@@ -93,6 +96,7 @@ function summarizeClaimResults(
 }
 
 export async function runVerificationPipeline(input: RunCheckInput): Promise<RunCheckResponse> {
+  const saveCheck = input.persistCheck ?? ((check: StoredCheck) => repository.saveCheck(check));
   const trimmed = input.rawInput.trim();
 
   // EC-01: Empty input
@@ -121,7 +125,7 @@ export async function runVerificationPipeline(input: RunCheckInput): Promise<Run
     // EC-04: Closed platform or private/paywalled
     if (urlCheck.isRestricted && urlCheck.userMessage) {
       const restrictedCheck: StoredCheck = {
-        id: `chk_res_${Date.now()}`,
+        id: `chk_res_${crypto.randomUUID()}`,
         userId: input.userId ?? null,
         sessionId: input.sessionId ?? null,
         inputType: "url",
@@ -137,7 +141,7 @@ export async function runVerificationPipeline(input: RunCheckInput): Promise<Run
         createdAt: new Date(),
         evidenceItems: [],
       };
-      await repository.saveCheck(restrictedCheck);
+      await saveCheck(restrictedCheck);
       return {
         check: restrictedCheck,
         isCached: false,
@@ -150,7 +154,7 @@ export async function runVerificationPipeline(input: RunCheckInput): Promise<Run
     // string or a mock snippet as the article's factual content.
     const message = "This link could not be analyzed because article text extraction is unavailable. Describe the claim in your own words instead.";
     const partialCheck: StoredCheck = {
-      id: `chk_url_${Date.now()}`,
+      id: `chk_url_${crypto.randomUUID()}`,
       userId: input.userId ?? null,
       sessionId: input.sessionId ?? null,
       inputType: "url",
@@ -166,7 +170,7 @@ export async function runVerificationPipeline(input: RunCheckInput): Promise<Run
       createdAt: new Date(),
       evidenceItems: [],
     };
-    await repository.saveCheck(partialCheck);
+    await saveCheck(partialCheck);
     return { check: partialCheck, isCached: false, platform, userMessage: message };
   } else {
     // EC-03: Freeform text under 15 characters
@@ -187,8 +191,18 @@ export async function runVerificationPipeline(input: RunCheckInput): Promise<Run
   if (!input.forceRefresh) {
     const cached = await repository.getCache(hashKey);
     if (cached) {
+      const id = `chk_${crypto.randomUUID()}`;
+      const createdAt = new Date();
+      const check: StoredCheck = {
+        ...cached, id, createdAt, rawInput: trimmed,
+        userId: input.userId ?? null, sessionId: input.sessionId ?? null,
+        evidenceItems: cached.evidenceItems.map((item, index) => ({
+          ...item, id: `ev_${id}_${index + 1}`, checkId: id, createdAt,
+        })),
+      };
+      await saveCheck(check);
       return {
-        check: cached,
+        check,
         isCached: true,
         platform,
       };
@@ -200,73 +214,73 @@ export async function runVerificationPipeline(input: RunCheckInput): Promise<Run
 
   // Search every extracted claim separately. A mock response is never treated as evidence.
   const evidenceItems: StoredEvidenceItem[] = [];
-  const checkId = `chk_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const checkId = `chk_${crypto.randomUUID()}`;
   const claimEvidence = new Map<string, Array<{ stance: "supporting" | "contradicting" | "related"; trustTier: "T1" | "T2" | "T3" | "T4"; publishedAt?: Date }>>();
-  let providerUnavailable = claims.length > 0 && !normalizedInput.isSatire && providers.factCheck.name === "fact-check-mock";
+  const reports = new Map<string, ProviderReport>();
+  const providerFailureReasons = new Set<string>();
   let providerFailures = 0;
-
-  if (!normalizedInput.isSatire && claims.length > 0 && !providerUnavailable) {
-    const outcomes = await Promise.all(
-      claims.map(async (claim) => {
-        try {
-          return { claim, result: await providers.factCheck.search({ claim: claim.text, language: claim.language }) };
-        } catch (error) {
-          providerFailures++;
-          console.warn("[Pipeline] Fact-check lookup failed:", (error as Error).message);
-          return { claim, result: null };
-        }
-      }),
-    );
-
-    const sourceTrustCache = new Map<string, Awaited<ReturnType<typeof repository.getSourceDomain>>>();
-    for (const { claim, result } of outcomes) {
-      if (!result) continue;
-      if (result.mode === "mock") providerUnavailable = true;
-      if (result.partial) providerFailures++;
-
+  const liveProviders = [
+    ...(providers.factCheck.name === "fact-check-mock" ? [] : [providers.factCheck]),
+    ...(providers.contextProviders ?? []),
+  ];
+  if (!normalizedInput.isSatire && claims.length > 0) {
+    if (providers.factCheck.name === "fact-check-mock") {
+      const missing = !getEnv().GOOGLE_FACT_CHECK_API_KEY;
+      const message = missing ? "Google API key is missing." : "Google retrieval is disabled by provider mode.";
+      reports.set("fact-check-google", { provider: "fact-check-google", status: missing ? "missing_key" : "not_configured", message, count: 0, checkedAt: new Date().toISOString() });
+      providerFailureReasons.add(message);
+      providerFailures++;
+    }
+    const outcomes = await Promise.all(claims.flatMap(claim => liveProviders.map(async provider => {
+      try { return { claim, provider: provider.name, result: await provider.search({ claim: claim.text, language: claim.language }) }; }
+      catch { return { claim, provider: provider.name, result: null }; }
+    })));
+    const domains = outcomes.flatMap(({ result }) => result?.data.map(hit => hit.sourceDomain) ?? []);
+    const sources = await repository.getSourceDomains(domains);
+    const sourceTrustCache = new Map(sources.map(source => [source.domain, source]));
+    const seenByClaim = new Map<string, Set<string>>();
+    for (const { claim, provider, result } of outcomes) {
+      const existing = reports.get(provider);
+      const failed = !result || result.partial || result.mode === "mock";
+      if (failed) {
+        providerFailures++;
+        providerFailureReasons.add(result?.partialReason ?? provider + " could not be reached.");
+      }
+      const report: ProviderReport = existing ?? { provider, status: "no_results", message: "No relevant evidence found.", count: 0, checkedAt: new Date().toISOString() };
+      reports.set(provider, report);
+      if (failed) {
+        report.status = result?.status ?? "unavailable";
+        report.message = result?.partialReason ?? provider + " could not be reached.";
+      }
+      if (!result || result.mode === "mock") continue;
       const claimKey = claim.text.toLocaleLowerCase();
-      const seenPublishers = new Set<string>();
-      const scoringEvidence: NonNullable<ReturnType<typeof claimEvidence.get>> = [];
-
+      const seen = seenByClaim.get(claimKey) ?? new Set<string>();
+      seenByClaim.set(claimKey, seen);
+      const scoringEvidence = claimEvidence.get(claimKey) ?? [];
       for (const hit of result.data) {
         if (!isEvidenceRelevant(claim.text, hit.claimText)) continue;
-        const publisherKey = hit.sourceDomain.toLocaleLowerCase();
-        if (!publisherKey || seenPublishers.has(publisherKey)) continue;
-        seenPublishers.add(publisherKey);
-
-        let source = sourceTrustCache.get(publisherKey);
-        if (source === undefined) {
-          source = await repository.getSourceDomain(publisherKey);
-          sourceTrustCache.set(publisherKey, source);
-        }
-        if (source?.isBlocked) continue;
-
+        const publisherKey = hit.sourceDomain.toLocaleLowerCase().replace(/^www./, "");
+        const contextOnly = provider === "crossref-context";
+        const identity = contextOnly ? hit.url.toLowerCase() : publisherKey;
+        if (!publisherKey || seen.has(identity)) continue;
+        const source = contextOnly ? undefined : sourceTrustCache.get(publisherKey);
+        if (source?.isBlocked || source?.isSatire) continue;
+        seen.add(identity);
         const trustTier = source?.trustTier ?? "T4";
         const stance = source ? hit.stance ?? "related" : "related";
-        evidenceItems.push({
-          id: `ev_${checkId}_${evidenceItems.length + 1}`,
-          checkId,
-          sourceName: hit.sourceName,
-          sourceDomain: publisherKey,
-          url: hit.url,
-          trustTier,
-          contentType: hit.contentType,
-          stance,
-          summary: hit.summary,
-          publishedAt: hit.publishedAt,
-          linkStatus: "active",
-          createdAt: new Date(),
-        });
-        scoringEvidence.push({
-          stance,
-          trustTier,
-          publishedAt: hit.publishedAt,
-        });
+        evidenceItems.push({ id: "ev_" + checkId + "_" + (evidenceItems.length + 1), checkId,
+          sourceName: hit.sourceName, sourceDomain: publisherKey, url: hit.url, trustTier,
+          contentType: hit.contentType, stance, summary: hit.summary, publishedAt: hit.publishedAt,
+          providerName: provider, retrievedAt: new Date(), linkStatus: "active", createdAt: new Date() });
+        scoringEvidence.push({ stance, trustTier, publishedAt: hit.publishedAt });
+        report.count++;
       }
       claimEvidence.set(claimKey, scoringEvidence);
+      if (report.count > 0 && (report.status === "no_results" || report.status === "retrieved")) {
+        report.status = "retrieved"; report.message = "Relevant sources retrieved.";
+      }
     }
   }
-
   const claimResults = claims.map((claim) => ({
     text: claim.text,
     result: computeCredibilityScore({
@@ -281,6 +295,7 @@ export async function runVerificationPipeline(input: RunCheckInput): Promise<Run
       ? summarizeClaimResults(claimResults, extracted.omittedCount > 0 || claimResults.some(({ result }) => result.score === 50))
       : claimResults[0]?.result ?? computeCredibilityScore({ claim: trimmed, evidence: [] });
 
+  const providerUnavailable = claims.length > 0 && !normalizedInput.isSatire && liveProviders.length === 0;
   const isPartial = providerUnavailable || providerFailures > 0 || extracted.omittedCount > 0;
   if (providerUnavailable) {
     scoringResult = {
@@ -289,14 +304,14 @@ export async function runVerificationPipeline(input: RunCheckInput): Promise<Run
       band: scoringResult.band === "Unverified / Insufficient Evidence" ? "Unverified / Insufficient Evidence" : scoringResult.band,
       explanation: `${scoringResult.explanation} Live fact-check retrieval is not configured; no live evidence was searched.`,
       isPartial: true,
-      partialReason: "Live fact-check retrieval is not configured.",
+      partialReason: [...providerFailureReasons].join(" ") || "Live fact-check retrieval is not configured.",
     };
   } else if (providerFailures > 0 || extracted.omittedCount > 0) {
     scoringResult = {
       ...scoringResult,
       explanation: `${scoringResult.explanation} Some claim lookups failed or exceeded the per-submission search limit; treat this result as incomplete.`,
       isPartial: true,
-      partialReason: "One or more claim lookups did not complete.",
+      partialReason: [...providerFailureReasons].join(" ") || "One or more claim lookups did not complete.",
     };
   }
 
@@ -314,6 +329,7 @@ export async function runVerificationPipeline(input: RunCheckInput): Promise<Run
     providerMode,
     status: isPartial ? "partial" : "complete",
     partialReason: scoringResult.partialReason,
+    retrievalDetails: { providers: [...reports.values()] },
     createdAt: new Date(),
     evidenceItems,
     isSatire: normalizedInput.isSatire,
@@ -321,7 +337,7 @@ export async function runVerificationPipeline(input: RunCheckInput): Promise<Run
   };
 
   // Persist check & cache
-  await repository.saveCheck(checkRecord);
+  await saveCheck(checkRecord);
   if (checkRecord.status === "complete" && scoringResult.band !== "Unverified / Insufficient Evidence" && scoringResult.score !== null) {
     await repository.setCache(hashKey, checkRecord, 1);
   }

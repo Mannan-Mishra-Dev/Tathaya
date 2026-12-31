@@ -3,6 +3,8 @@ import { NextRequest } from "next/server";
 
 const { prismaMock } = vi.hoisted(() => ({
   prismaMock: {
+    verificationSubmission: { create: vi.fn().mockRejectedValue(new Error("connection refused")) },
+    claimCache: { findUnique: vi.fn().mockResolvedValue(null) },
     check: {
       create: vi.fn().mockRejectedValue(new Error("connection refused")),
     },
@@ -30,6 +32,7 @@ describe("POST /api/checks persistence failures", () => {
     expect(response.status).toBe(503);
     expect(payload.error.code).toBe("PERSISTENCE_UNAVAILABLE");
     expect(payload.error.message).not.toContain("connection refused");
-    expect(prismaMock.check.create).toHaveBeenCalledOnce();
+    expect(prismaMock.verificationSubmission.create).toHaveBeenCalledOnce();
+    expect(prismaMock.check.create).not.toHaveBeenCalled();
   });
 });

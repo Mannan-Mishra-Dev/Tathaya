@@ -15,7 +15,8 @@
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "prisma studio",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "test:integration:submissions": "node scripts/test-live-submissions.mjs"
   },
   "dependencies": {
     "@google/generative-ai": "^0.21.0",
