@@ -204,7 +204,7 @@ export default function AboutPage() {
           <p className="text-xs text-muted-foreground">Paste any social media headline or rumor to get an instant evidence trail.</p>
         </div>
         <Link
-          href="/"
+          href="/verify"
           className="flex items-center gap-2 rounded bg-primary px-5 py-2.5 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-colors shrink-0"
         >
           <span>Try Verification Now</span>

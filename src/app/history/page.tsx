@@ -248,7 +248,7 @@ export default function HistoryPage() {
         </div>
 
         <Link
-          href="/"
+          href="/verify"
           className="rounded bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-colors shrink-0"
         >
           Run New Verification
@@ -384,7 +384,7 @@ export default function HistoryPage() {
                 </p>
               </div>
               <Link
-                href="/"
+                href="/verify"
                 className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors"
               >
                 <ShieldCheck className="h-3.5 w-3.5" />
