@@ -47,7 +47,6 @@ export default function HomePage() {
             <p>Ninja Mode is not available yet.</p>
             <button type="button" disabled className={styles.ninja}>Enter Ninja Mode</button>
           </div>
-          <Link className={styles.workspaceLink} href="/verify">Open verification workspace <ArrowRight size={15} aria-hidden /></Link>
         </section>
       </div>
     </div>

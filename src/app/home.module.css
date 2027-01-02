@@ -55,8 +55,7 @@
 .status { margin-left: auto; padding: 3px 7px; border-radius: 20px; background: #dbeaf2; color: #435e70; font-size: 10px; font-weight: 650; }
 .privateBox p { margin: 9px 0 13px; color: #506679; font-size: 13px; line-height: 1.5; }
 .ninja { width: 100%; justify-content: center; background: #d9e7ee; color: #4f6472; cursor: not-allowed; }
-.workspaceLink { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 18px; color: #185b7b; font-size: 13px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
-.primary:focus-visible, .secondary:focus-visible, .workspaceLink:focus-visible { outline: 3px solid #1684b6; outline-offset: 3px; }
+.primary:focus-visible, .secondary:focus-visible { outline: 3px solid #1684b6; outline-offset: 3px; }
 
 @media (max-width: 760px) {
   .grid { grid-template-columns: minmax(0, 1fr); gap: 28px; padding: 28px 20px 36px; }
