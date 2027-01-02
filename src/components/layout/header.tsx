@@ -53,7 +53,7 @@ export function Header() {
   ];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/90 backdrop-blur-md">
+    <header data-tathya-header className="sticky top-0 z-50 border-b border-border/60 bg-background/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5 font-semibold tracking-tight">
@@ -79,6 +79,7 @@ export function Header() {
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? "page" : undefined}
                 className={`rounded px-3 py-1.5 text-sm font-medium transition-colors ${
                   isActive
                     ? "bg-secondary text-foreground font-semibold shadow-xs"
@@ -186,6 +187,7 @@ export function Header() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={isActive ? "page" : undefined}
                   onClick={() => setMobileMenuOpen(false)}
                   className={`rounded px-3 py-2 text-sm font-medium transition-colors ${
                     isActive

@@ -102,7 +102,7 @@ function ContactFormContent() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10 md:py-16">
+    <div data-tathya-page="contact" className="mx-auto max-w-2xl px-4 py-10 md:py-16">
       <div className="space-y-2 mb-8">
         <div className="inline-flex items-center gap-1.5 rounded bg-primary/10 px-2.5 py-1 text-xs font-mono font-medium text-primary">
           <Mail className="h-3.5 w-3.5" />
@@ -149,10 +149,11 @@ function ContactFormContent() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">
+              <label htmlFor="contact-name" className="text-xs font-semibold text-foreground">
                 Your Name <span className="text-destructive">*</span>
               </label>
               <input
+                id="contact-name"
                 type="text"
                 required
                 value={name}
@@ -163,10 +164,11 @@ function ContactFormContent() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-foreground">
+              <label htmlFor="contact-email" className="text-xs font-semibold text-foreground">
                 Email Address <span className="text-destructive">*</span>
               </label>
               <input
+                id="contact-email"
                 type="email"
                 required
                 value={email}
@@ -178,8 +180,9 @@ function ContactFormContent() {
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-foreground">Category</label>
+            <label htmlFor="contact-category" className="text-xs font-semibold text-foreground">Category</label>
             <select
+              id="contact-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               className="w-full rounded border border-input bg-background px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
@@ -201,10 +204,11 @@ function ContactFormContent() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">
+                <label htmlFor="contact-reason" className="text-xs font-semibold text-foreground">
                   Reason for Dispute <span className="text-destructive">*</span>
                 </label>
                 <select
+                  id="contact-reason"
                   value={reasonCode}
                   onChange={(e) => setReasonCode(e.target.value)}
                   className="w-full rounded border border-input bg-background px-3 py-2 text-xs focus:outline-none focus:ring-1 focus:ring-primary"
@@ -218,8 +222,9 @@ function ContactFormContent() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-foreground">Attached Check ID</label>
+                <label htmlFor="contact-check-id" className="text-xs font-semibold text-foreground">Attached Check ID</label>
                 <input
+                  id="contact-check-id"
                   type="text"
                   value={checkId}
                   onChange={(e) => setCheckId(e.target.value)}

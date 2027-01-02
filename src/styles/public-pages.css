@@ -1,0 +1,105 @@
+/* Editorial reading rhythm for the methodology page. */
+[data-tathya-page="about"] > div:first-child {
+  border-top: 3px solid hsl(var(--accent));
+  padding-top: 1.5rem;
+}
+
+[data-tathya-page="about"] h1 {
+  font-size: clamp(2.25rem, 4.5vw, 3.5rem);
+  max-width: 22ch;
+}
+
+[data-tathya-page="about"] section > p {
+  font-size: 1rem;
+  line-height: 1.7;
+  max-width: 72ch;
+}
+
+[data-tathya-page="about"] section > h2 {
+  padding-bottom: .75rem;
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+[data-tathya-page="about"] section > .grid > div {
+  border-radius: .375rem;
+  border-top: 2px solid hsl(var(--accent));
+}
+
+[data-tathya-page="about"] table th,
+[data-tathya-page="about"] table td {
+  vertical-align: top;
+  line-height: 1.55;
+}
+
+@media (max-width: 640px) {
+  [data-tathya-page="about"] table {
+    min-width: 38rem;
+  }
+}
+
+/* Account forms retain a compact, readable single-column measure. */
+[data-tathya-page="auth"] h1 {
+  font-size: clamp(2rem, 5vw, 2.75rem);
+}
+
+[data-tathya-page="auth"] input {
+  min-height: 2.875rem;
+  font-size: 1rem;
+}
+
+[data-tathya-page="auth"] form label {
+  display: inline-block;
+  margin-bottom: .25rem;
+  font-size: .875rem;
+}
+
+[data-tathya-page="auth"] form {
+  line-height: 1.5;
+}
+
+[data-tathya-page="auth"] form button[type="submit"] {
+  min-height: 2.875rem;
+}
+
+[data-tathya-page="contact"] > div:first-child {
+  border-top: 3px solid hsl(var(--accent));
+  padding-top: 1.5rem;
+}
+
+[data-tathya-page="contact"] :is(input:not([type="hidden"]), select, textarea) {
+  font-size: 1rem;
+  min-height: 2.75rem;
+}
+
+/* History keeps filters separate from the record list. */
+[data-tathya-page="history"] > div:first-child {
+  border-top: 3px solid hsl(var(--accent));
+  padding-top: 1.5rem;
+}
+
+[data-tathya-page="history"] > div:has(> div > input) {
+  padding: .875rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: .375rem;
+  background: hsl(var(--card));
+}
+
+[data-tathya-page="history"] input[aria-label="Search verification history"] {
+  min-height: 2.75rem;
+  font-size: .9375rem;
+}
+
+/* Dashboard tables use a readable row rhythm and clear column headings. */
+[data-tathya-page="dashboard"] h1 {
+  font-size: clamp(2.25rem, 4vw, 3rem);
+}
+
+[data-tathya-page="dashboard"] table :is(th, td) {
+  padding-block: .875rem;
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+[data-tathya-page="dashboard"] table tbody tr:hover {
+  background: hsl(var(--muted) / .5);
+}

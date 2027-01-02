@@ -114,7 +114,7 @@ function AuthPageContent() {
   }
 
   return (
-    <div className="mx-auto max-w-md px-4 py-12 md:py-16">
+    <div data-tathya-page="auth" className="mx-auto max-w-md px-4 py-12 md:py-16">
       {/* Brand logo & title */}
       <div className="text-center space-y-2 mb-8">
         <div className="mx-auto flex h-10 w-10 items-center justify-center rounded bg-primary text-primary-foreground shadow-sm">

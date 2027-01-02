@@ -1,0 +1,146 @@
+@import "./landing.css";
+@import "./verification.css";
+@import "./interactions.css";
+@import "./public-pages.css";
+
+/* Shared editorial palette and surface roles. */
+html:root {
+  --background: 42 27% 96%;
+  --foreground: 211 46% 13%;
+  --card: 0 0% 100%;
+  --card-foreground: 211 46% 13%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 211 46% 13%;
+  --primary: 211 46% 13%;
+  --primary-foreground: 42 27% 96%;
+  --primary-text: 211 46% 13%;
+  --secondary: 210 16% 92%;
+  --secondary-foreground: 211 46% 13%;
+  --muted: 210 16% 92%;
+  --muted-foreground: 211 12% 37%;
+  --accent: 177 70% 35%;
+  --accent-foreground: 0 0% 100%;
+  --border: 214 15% 86%;
+  --input: 214 15% 86%;
+  --ring: 177 70% 35%;
+  --radius: 0.375rem;
+}
+
+html.dark {
+  --background: 211 46% 10%;
+  --foreground: 42 27% 96%;
+  --card: 211 38% 15%;
+  --card-foreground: 42 27% 96%;
+  --popover: 211 38% 15%;
+  --popover-foreground: 42 27% 96%;
+  --primary: 42 27% 96%;
+  --primary-foreground: 211 46% 13%;
+  --primary-text: 176 57% 65%;
+  --secondary: 211 29% 20%;
+  --secondary-foreground: 42 27% 96%;
+  --muted: 211 29% 20%;
+  --muted-foreground: 211 16% 74%;
+  --border: 211 25% 25%;
+  --input: 211 25% 25%;
+  --ring: 176 57% 65%;
+}
+
+/* Editorial headings retain the interface typeface for controls and labels. */
+html body.font-sans {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html body .font-mono {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+main h1, main h1[class] {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+main h2 {
+  letter-spacing: -0.025em;
+}
+
+::selection {
+  background: hsl(177 55% 75%);
+  color: hsl(211 46% 13%);
+}
+
+/* Navigation uses an opaque surface and a restrained active rule. */
+header[data-tathya-header] {
+  background: hsl(var(--card));
+  border-bottom: 1px solid hsl(var(--border));
+  backdrop-filter: none;
+}
+
+header[data-tathya-header] > div:first-child {
+  min-height: 4.5rem;
+  gap: 1rem;
+}
+
+header[data-tathya-header] nav a {
+  border-radius: 0;
+  position: relative;
+}
+
+header[data-tathya-header] nav a:hover {
+  color: hsl(var(--foreground));
+  background: hsl(var(--muted) / .65);
+}
+
+header[data-tathya-header] nav a[aria-current="page"] {
+  background: transparent;
+  color: hsl(var(--foreground));
+  box-shadow: none;
+}
+
+header[data-tathya-header] nav a[aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: hsl(var(--accent));
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  header[data-tathya-header] > div:first-child {
+    height: auto;
+    min-height: 0;
+    flex-wrap: wrap;
+    padding-block: .75rem 0;
+    row-gap: .5rem;
+  }
+
+  header[data-tathya-header] > div:first-child > nav {
+    order: 3;
+    width: 100%;
+    border-top: 1px solid hsl(var(--border));
+  }
+}
+
+/* A strong closing surface separates the publication from its content. */
+footer[data-tathya-footer] {
+  background: #101d2c;
+  border-top: 3px solid #16a6a0;
+  color: #f7f6f2;
+  padding-block: 2.75rem 1.5rem;
+}
+
+footer[data-tathya-footer] :is(p, a, .text-muted-foreground) {
+  color: #bdc9d5;
+}
+
+footer[data-tathya-footer] a:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+footer[data-tathya-footer] .text-foreground {
+  color: #fff;
+}

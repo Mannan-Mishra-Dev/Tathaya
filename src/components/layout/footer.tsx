@@ -3,7 +3,7 @@ import { ShieldCheck, Globe } from "lucide-react";
 
 export function Footer() {
   return (
-    <footer className="border-t border-border/60 bg-muted/20 py-10 transition-colors">
+    <footer data-tathya-footer className="border-t border-border/60 bg-muted/20 py-10 transition-colors">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-2 font-semibold text-foreground">

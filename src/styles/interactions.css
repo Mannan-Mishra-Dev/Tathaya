@@ -1,0 +1,29 @@
+/* Shared keyboard and motion treatments for the interface. */
+:is(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 3px;
+}
+
+button:not(:disabled), a {
+  -webkit-tap-highlight-color: hsl(var(--accent) / .12);
+}
+
+html {
+  scroll-padding-top: 5.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
+
+@media (pointer: coarse) {
+  header[data-tathya-header] button,
+  footer[data-tathya-footer] a {
+    min-height: 44px;
+  }
+}

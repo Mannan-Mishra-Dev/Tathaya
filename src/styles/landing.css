@@ -1,0 +1,86 @@
+/* The access page is identified by its existing, labelled introduction. */
+main:has(#home-title) > div {
+  min-height: 100svh;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+  overflow: clip;
+}
+
+main:has(#home-title) > div > div {
+  width: min(1180px, 100%);
+  padding: clamp(32px, 5vw, 72px) clamp(20px, 4vw, 48px);
+  grid-template-columns: minmax(0, 1.3fr) minmax(320px, .8fr);
+  gap: clamp(32px, 6vw, 88px);
+}
+
+main:has(#home-title) section[aria-labelledby="home-title"] {
+  border-top: 3px solid hsl(var(--accent));
+  padding-top: 24px;
+}
+
+main:has(#home-title) #home-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(42px, 4.7vw, 64px);
+  font-weight: 500;
+  line-height: 1.07;
+  letter-spacing: -.055em;
+  color: hsl(var(--foreground));
+}
+
+main:has(#home-title) #home-title span {
+  color: hsl(var(--accent));
+}
+
+html.dark main:has(#home-title) #home-title span {
+  color: hsl(176 57% 65%);
+}
+
+main:has(#home-title) section[aria-labelledby="home-title"] p {
+  color: hsl(var(--muted-foreground));
+}
+
+main:has(#home-title) section[aria-labelledby="home-title"] > div:first-child {
+  display: none;
+}
+
+main:has(#home-title) section[aria-labelledby="home-title"] > div:nth-of-type(2) {
+  margin-top: clamp(16px, 3vh, 36px);
+}
+
+main:has(#home-title) section[aria-labelledby="home-title"] > div:nth-of-type(2) > div:first-child {
+  color: hsl(var(--accent));
+}
+
+html.dark main:has(#home-title) section[aria-labelledby="home-title"] > div:nth-of-type(2) > div:first-child {
+  color: hsl(176 57% 65%);
+}
+
+main:has(#home-title) section[aria-labelledby="home-title"] > div[aria-hidden="true"] {
+  display: none;
+}
+
+main:has(#home-title) section[aria-labelledby="access-title"] {
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  border: 1px solid hsl(var(--border));
+  border-radius: .5rem;
+  box-shadow: 0 12px 36px hsl(211 46% 13% / .08);
+  display: flex;
+  flex-direction: column;
+}
+
+main:has(#home-title) #access-title ~ p {
+  color: hsl(var(--muted-foreground));
+}
+
+@media (max-width: 760px) {
+  main:has(#home-title) > div > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding: 28px 20px 36px;
+  }
+
+  main:has(#home-title) #home-title {
+    font-size: clamp(36px, 8vw, 54px);
+  }
+}

@@ -232,7 +232,7 @@ export default function HistoryPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 md:py-12 space-y-6">
+    <div data-tathya-page="history" className="mx-auto max-w-6xl px-4 py-8 md:py-12 space-y-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border/60 pb-6">
         <div>
           <div className="inline-flex items-center gap-1.5 rounded bg-primary/10 px-2.5 py-1 text-xs font-mono font-medium text-primary mb-2">
@@ -275,6 +275,7 @@ export default function HistoryPage() {
           <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
           <input
             type="text"
+            aria-label="Search verification history"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search claims (debounced live filter)..."
