@@ -363,7 +363,7 @@ export default function HistoryPage() {
                 </div>
               ))}
             </div>
-          ) : filteredChecks.length === 0 ? (
+          ) : error ? null : filteredChecks.length === 0 ? (
             <div className="rounded-xl border border-dashed border-border p-8 text-center space-y-4 bg-card/50">
               <div className="mx-auto max-w-[180px]">
                 <Image

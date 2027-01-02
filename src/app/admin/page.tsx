@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { StoredContactReport, StoredSourceDomain } from "@/lib/store/repository";
 import { useDebounce } from "@/lib/utils/timing";
+import { CollectionSkeleton } from "@/components/ui/collection-skeleton";
 
 export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<"sources" | "reports">("sources");
@@ -186,10 +187,7 @@ export default function AdminPage() {
       )}
 
       {isLoading ? (
-        <div className="p-16 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
-          <RotateCw className="h-4 w-4 animate-spin" />
-          <span>Loading governance records...</span>
-        </div>
+        <CollectionSkeleton />
       ) : activeTab === "sources" ? (
         <div className="space-y-8">
           {/* Add / Edit Source Domain */}
